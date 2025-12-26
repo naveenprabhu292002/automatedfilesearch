@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Search Filter Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container results-container">
+        <div class="header">
+            <div class="header-top">
+                <h1><span>Document </span>Data Viewer</h1>
+                <a href="index.html" class="btn btn-secondary">← Upload New PDF</a>
+            </div>
+            
+            <div class="file-details">
+                <p><strong>File:</strong> <span id="currentFileName"></span></p>
+                <p><strong>Pages:</strong> <span id="totalPages"></span></p>
+                <p><strong>Total Rows:</strong> <span id="totalRows"></span></p>
+            </div>
+            
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="🔍 Search by keyword, text, or value..." 
+                    autocomplete="off"
+                >
+                <p class="search-hint">Showing <span id="visibleRows">0</span> of <span id="totalRowsCount">0</span> rows</p>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">Page</th>
+                        <th style="width: 10%;">Line</th>
+                        <th style="width: 80%;">Content</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Data will be inserted here by JavaScript -->
+                </tbody>
+            </table>
+            
+            <div id="noResults" class="no-results" style="display: none;">
+                <p>No matching results found</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+
+        // Load data from sessionStorage
+        window.addEventListener('DOMContentLoaded', () => {
+            const storedData = sessionStorage.getItem('invoiceData');
+            
+            if (!storedData) {
+                alert('No data found. Please upload a PDF first.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const result = JSON.parse(storedData);
+            allData = result.data;
+            
+            // Update file details
+            document.getElementById('currentFileName').textContent = result.filename;
+            document.getElementById('totalPages').textContent = result.total_pages;
+            document.getElementById('totalRows').textContent = result.total_rows;
+            document.getElementById('totalRowsCount').textContent = result.total_rows;
+            
+            // Display all data initially
+            displayData(allData);
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            
+            if (searchTerm === '') {
+                displayData(allData);
+            } else {
+                filteredData = allData.filter(row => 
+                    row.content.toLowerCase().includes(searchTerm)
+                );
+                displayData(filteredData);
+            }
+        });
+
+        function displayData(data) {
+            const tableBody = document.getElementById('tableBody');
+            const noResults = document.getElementById('noResults');
+            const visibleRows = document.getElementById('visibleRows');
+            
+            tableBody.innerHTML = '';
+            
+            if (data.length === 0) {
+                noResults.style.display = 'block';
+                visibleRows.textContent = '0';
+                return;
+            }
+            
+            noResults.style.display = 'none';
+            visibleRows.textContent = data.length;
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${row.page}</td>
+                    <td>${row.line}</td>
+                    <td class="content-cell">${highlightSearchTerm(row.content)}</td>
+                `;
+                
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function highlightSearchTerm(text) {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            
+            if (searchTerm === '') return text;
+            
+            const regex = new RegExp(`(${searchTerm})`, 'gi');
+            return text.replace(regex, '<mark>$1</mark>');
+        }
+    </script>
+</body>
+</html>
